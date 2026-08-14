@@ -1,0 +1,13 @@
+# 이 저장소는 공개다. 오직 랜딩 산출물만 올라간다.
+# 실수로 무엇이 떨어져도 나가지 않게 전부 막고 필요한 것만 연다.
+*
+!.gitignore
+!.nojekyll
+!index.html
+!d/
+!d/*.html
+!hyang/
+!hyang/index.html
+!hyang/og.png
+!hyang/audio/
+!hyang/audio/*.mp3

@@ -1,0 +1,27 @@
+name: Temporary Whisper Model Transfer
+
+on:
+  push:
+    paths:
+      - '.github/workflows/temp-whisper-model-transfer.yml'
+
+jobs:
+  transfer-model:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download public Whisper small model
+        shell: bash
+        run: |
+          curl -L --fail --retry 3 \
+            -o ggml-small.bin \
+            'https://github.com/AccessDevops/S2Tui/releases/download/models-v1/ggml-small.bin'
+          echo 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb  ggml-small.bin' | sha256sum -c -
+      - name: Upload model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: temporary-whisper-small-model
+          path: ggml-small.bin
+          retention-days: 1
+          compression-level: 0

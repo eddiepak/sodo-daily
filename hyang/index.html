@@ -160,20 +160,36 @@
 
   /* ── 소리 ──
      기본은 꺼져 있다. 추모 화면에서 예고 없이 소리가 나면 안 된다.
-     하단은 명단과 각주가 쓰고 있으므로 위쪽 구석에 둔다. */
+     하단은 명단과 각주가 쓰고 있으므로 위쪽 구석에 둔다.
+     ⚠️2026-08-15 지현: "스피커가 작아서 소리가 나오는지 안 나오는지도 모르겠다."
+     아이콘 17→26px, 여백·테두리·명도를 올렸다. 작게 되돌리지 말 것. */
   .snd{
-    position:fixed; top:calc(8px + env(safe-area-inset-top));
-    right:calc(10px + env(safe-area-inset-right));
-    appearance:none; border:1px solid rgba(160,150,138,.28); border-radius:999px;
-    background:rgba(20,17,15,.5); padding:9px 11px; cursor:pointer;
-    color:#8d8479; transition:color .4s ease, border-color .4s ease; z-index:6; line-height:0;
+    position:fixed; top:calc(10px + env(safe-area-inset-top));
+    right:calc(12px + env(safe-area-inset-right));
+    appearance:none; border:1.5px solid rgba(180,170,158,.42); border-radius:999px;
+    background:rgba(20,17,15,.62); padding:0; cursor:pointer;
+    /* ⚠59행의 전역 svg{position:absolute;inset:0;width:100%;height:100%}가 이 버튼 안에서도 먹는다.
+       그래서 크기를 svg의 width/height로 못 정한다 — 버튼에 직접 못 박고, 아이콘은 inset으로 띄운다.
+       (이걸 몰라서 아이콘을 17→26으로 올렸는데도 버튼이 30x26에 머물렀다.) */
+    width:54px; height:54px;
+    color:#b5aca1; transition:color .4s ease, border-color .4s ease; z-index:6; line-height:0;
   }
-  .snd:hover,.snd:focus-visible{color:#cfc7bc; border-color:rgba(190,180,168,.5); outline:none}
-  .snd[aria-pressed="true"]{color:#b8afa4}
+  .snd svg{inset:12px; width:auto; height:auto}
+  .snd:hover,.snd:focus-visible{color:#efe7db; border-color:rgba(210,200,188,.65); outline:none}
+  .snd[aria-pressed="true"]{color:#ded5c9; border-color:rgba(200,190,178,.5)}
+  /* ⚠️파동/사선은 「의도」가 아니라 「실제로 소리가 나고 있는가」를 따른다.
+     자동재생이 막혀 안 나오는데 켜진 아이콘을 보여주면 지현이 못 알아챈다(2026-08-15). */
   .snd .wave{opacity:0; transition:opacity .5s ease}
-  .snd[aria-pressed="true"] .wave{opacity:1}
+  .snd.playing .wave{opacity:1}
   .snd .slash{opacity:1; transition:opacity .5s ease}
-  .snd[aria-pressed="true"] .slash{opacity:0}
+  .snd.playing .slash{opacity:0}
+  /* 소리가 나는 동안만 테두리가 아주 느리게 숨쉰다 — 재생 중임을 눈으로 알린다 */
+  .snd.playing{animation:sndBreath 3.4s ease-in-out infinite}
+  @keyframes sndBreath{
+    0%,100%{box-shadow:0 0 0 0 rgba(226,198,132,0)}
+    50%{box-shadow:0 0 0 4px rgba(226,198,132,.10)}
+  }
+  @media (prefers-reduced-motion:reduce){ .snd.playing{animation:none} }
 
   /* ── 태극기 ──
      처음엔 없다. 열두 분을 다 부르고 나서야 뒷벽에 옅게 떠오른다.
@@ -369,8 +385,8 @@
 
   <!-- 소리 켜기 — 아이콘 하나로 두 상태를 쓴다(파동=켜짐, 사선=꺼짐) -->
   <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="소리 끄기">
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-         stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M4 9.5h3.2L11.5 6v12L7.2 14.5H4z" fill="currentColor" stroke="none" opacity=".9"/>
       <path class="wave" d="M15 9.4a3.6 3.6 0 0 1 0 5.2"/>
       <path class="wave" d="M17.7 7.2a7.2 7.2 0 0 1 0 9.6"/>
@@ -589,6 +605,11 @@ const PEOPLE = [{"n":"김학홍","m":"의병","p":"본적 미상","y":"2023","h"
   var au = new Audio();
   au.loop = true; au.preload = 'auto'; au.volume = 0; au.src = TRACK;
 
+  // ⚠아이콘은 「켜려는 의사」가 아니라 「실제 재생 여부」를 비춘다.
+  //   자동재생이 막힌 채 파동 아이콘을 보여주면 안 나오는데 나오는 줄 안다(2026-08-15 지현).
+  au.addEventListener('playing', function () { btn.classList.add('playing'); });
+  au.addEventListener('pause',   function () { btn.classList.remove('playing'); });
+
   function ramp(to, ms, done) {
     clearInterval(timer);
     var from = au.volume, t0 = Date.now();
@@ -608,6 +629,8 @@ const PEOPLE = [{"n":"김학홍","m":"의병","p":"본적 미상","y":"2023","h"
   function start() {
     if (!on) return;
     play(); ramp(VOL, 3000);
+    // 껐다 바로 다시 켠 경우엔 아직 멈추기 전이라 playing 이벤트가 안 온다 — 직접 되돌린다
+    if (!au.paused) btn.classList.add('playing');
   }
 
   btn.addEventListener('click', function (e) {
@@ -616,7 +639,9 @@ const PEOPLE = [{"n":"김학홍","m":"의병","p":"본적 미상","y":"2023","h"
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     btn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
     if (on) start();
-    else ramp(0, 1200, function () { au.pause(); });
+    // ⚠끄고 바로 다시 켜면, 1.2초 뒤에 도착하는 페이드아웃 마무리가 방금 켠 소리를 다시 껐다.
+    //   콜백이 도착했을 때 여전히 꺼진 상태인지 다시 본다(2026-08-15 실측).
+    else { btn.classList.remove('playing'); ramp(0, 1200, function () { if (!on) au.pause(); }); }
   });
 
   // ①들어오자마자 시도
